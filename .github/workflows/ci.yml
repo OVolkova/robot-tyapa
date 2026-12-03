@@ -19,7 +19,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install PortAudio (hearing and speech use PyAudio)
         if: contains(fromJSON('["services/hearing", "services/speech"]'), matrix.project)
-        run: sudo apt-get install -y portaudio19-dev
+        run: sudo apt-get update && sudo apt-get install -y portaudio19-dev
       - uses: astral-sh/setup-uv@v5
         with:
           python-version: "3.11"
