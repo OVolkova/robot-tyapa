@@ -1,6 +1,6 @@
 # Audio hardware
 SAMPLE_RATE = 16000
-CHUNK_SIZE = 1024
+CHUNK_SIZE = 512  # silero-vad accepts exactly 512 samples per call at 16 kHz
 RECORD_DEVICE = "mic_mono"  # ALSA alias defined in /etc/asound.conf
 
 # VAD (Voice Activity Detection)

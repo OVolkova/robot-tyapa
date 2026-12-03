@@ -109,12 +109,13 @@ def capture_with_vad(
         speech_chunks = 0
 
         for _ in range(skip_chunks):
-            stream.read(chunk_size)
+            stream.read(chunk_size, exception_on_overflow=False)
 
         logger.debug("VAD: listening (silero, threshold=%.2f)", vad_threshold)
 
         while True:
-            chunk = stream.read(chunk_size)
+            # a late read (slow VAD call on a busy Pi) drops some audio instead of aborting
+            chunk = stream.read(chunk_size, exception_on_overflow=False)
             samples = np.frombuffer(chunk, dtype=np.int32).astype(np.float32) / (2**31)
             event = vad_iter(torch.from_numpy(samples), return_seconds=False)
 
