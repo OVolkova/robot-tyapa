@@ -223,3 +223,5 @@ __marimo__/
 # scripts
 scripts/
 
+# camera mock input (photos of your home)
+services/camera/test_frames/

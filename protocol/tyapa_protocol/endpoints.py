@@ -11,7 +11,7 @@ HEARING_EVENTS = 5551  # PUB  hearing → brain: speech_ended, heard
 HEARING_CMD = 5552  # REP  brain → hearing: listen, hold
 SPEECH_CMD = 5553  # REP  brain → speech:  say
 BODY_CMD = 5561  # REP  brain → body:    act, raw, stop, state
-CAMERA_CMD = 5571  # REP  brain → camera:  frame   (reserved)
+CAMERA_CMD = 5571  # REP  brain → camera:  frame
 
 
 def connect_addr(port: int) -> str:
