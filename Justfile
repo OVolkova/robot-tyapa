@@ -1,6 +1,6 @@
 set positional-arguments
 
-services := "hearing speech brain body"
+services := "hearing speech brain body camera"
 
 default:
     @just --list
@@ -11,14 +11,24 @@ each +cmd:
     for s in {{services}}; do (cd "services/$s" && {{cmd}}) || exit 1; done
 
 # create / refresh every environment
-sync:
+sync: camera-venv
     just each uv sync --extra dev
+
+# Pi only: the camera venv must see apt's Picamera2 (does nothing where that isn't installed)
+camera-venv:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    /usr/bin/python3 -c "import picamera2" 2>/dev/null || exit 0
+    cd services/camera
+    grep -qs '^include-system-site-packages = true' .venv/pyvenv.cfg && exit 0
+    rm -rf .venv
+    uv venv --system-site-packages --python /usr/bin/python3
 
 # run one service in the foreground (stop it in systemd first)
 run svc:
     cd "services/{{svc}}" && uv run $([ -f .env ] && echo "--env-file .env") python -m "tyapa_{{svc}}"
 
-# poke services: just cli ping | just cli say "hello" | just cli act sit | just cli fake-voice
+# poke services: just cli ping | just cli frame | just cli say "hello" | just cli act sit | just cli fake-voice
 cli *args:
     cd protocol && uv run python -m tyapa_protocol.cli "$@"
 

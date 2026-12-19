@@ -26,7 +26,7 @@ def test_ping_reports_running_and_missing_services(capsys):
     assert "hearing" in out
     assert "speech" in out
     assert "not running" in out
-    assert "camera" not in out  # reserved, never running
+    assert "camera" in out
 
 
 @pytest.mark.parametrize(
@@ -55,3 +55,26 @@ def test_unavailable_service_exits_nonzero(capsys):
     client.return_value.call.side_effect = ServiceUnavailable("body: no reply")
     assert _run(["state"], client) == 1
     assert "is it running" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(("flags", "fresh"), [([], False), (["--fresh"], True)])
+def test_frame_saves_the_picture(tmp_path, capsys, flags, fresh):
+    out = tmp_path / "f.jpg"
+    client = MagicMock()
+    reply = {"ok": True, "w": 768, "h": 432, "age_s": 0.04}
+    client.return_value.call_blob.return_value = (reply, b"jpeg")
+    assert _run(["frame", str(out), *flags], client) == 0
+    assert out.read_bytes() == b"jpeg"
+    assert "768x432" in capsys.readouterr().out
+    sent = client.return_value.call_blob.call_args.kwargs
+    assert sent["wait_s"] < sent["timeout_s"]
+    assert (sent["after"] is not None) == fresh
+
+
+def test_frame_reports_camera_error(tmp_path):
+    out = tmp_path / "f.jpg"
+    client = MagicMock()
+    client.return_value.call_blob.return_value = ({"ok": False, "error": "stalled"}, None)
+    with pytest.raises(SystemExit, match="camera: stalled"):
+        _run(["frame", str(out)], client)
+    assert not out.exists()

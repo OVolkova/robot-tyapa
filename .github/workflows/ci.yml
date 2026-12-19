@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        project: [protocol, services/hearing, services/speech, services/brain, services/body]
+        project: [protocol, services/hearing, services/speech, services/brain, services/body, services/camera]
     steps:
       - uses: actions/checkout@v4
       - name: Install PortAudio (hearing and speech use PyAudio)

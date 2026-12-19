@@ -24,7 +24,8 @@ fi
 # ── project deps ──────────────────────────────────────────────────────────────
 echo "Installing project dependencies..."
 (cd protocol && uv sync --extra dev)
-for s in hearing speech brain body; do
+just camera-venv  # before syncing: on the Pi this venv needs system packages
+for s in hearing speech brain body camera; do
     echo "── $s"
     (cd "services/$s" && uv sync --extra dev)
 done

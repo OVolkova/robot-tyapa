@@ -2,6 +2,7 @@
 
 import argparse
 import itertools
+import os
 import sys
 import threading
 import time
@@ -11,11 +12,12 @@ from tyapa_protocol import messages as m
 from tyapa_protocol.messages import ProtocolError
 from tyapa_protocol.transport import Client, Publisher, Server, ServiceUnavailable, Subscriber
 
-# Services that answer commands (brain only listens; camera is reserved, not built yet).
+# Services that answer commands (brain only listens).
 SERVICES = {
     "hearing": ep.HEARING_CMD,
     "speech": ep.SPEECH_CMD,
     "body": ep.BODY_CMD,
+    "camera": ep.CAMERA_CMD,
 }
 
 
@@ -62,6 +64,22 @@ def cmd_stop(a: argparse.Namespace) -> None:
 
 def cmd_state(a: argparse.Namespace) -> None:
     show(client("body").call("state"))
+
+
+def cmd_frame(a: argparse.Namespace) -> None:
+    after = time.monotonic() if a.fresh else None
+    started_at = time.monotonic()
+    reply, jpeg = client("camera").call_blob("frame", timeout_s=3.0, after=after, wait_s=1.0)
+    if not reply.get("ok") or jpeg is None:
+        raise SystemExit(f"camera: {reply.get('error', 'no picture in the reply')}")
+    out = os.path.expanduser(a.out)
+    with open(out, "wb") as f:
+        f.write(jpeg)
+    print(
+        f"{len(jpeg) / 1024:.0f} KB  {reply['w']}x{reply['h']}  "
+        f"frame age {reply['age_s'] * 1000:.0f} ms  "
+        f"call {(time.monotonic() - started_at) * 1000:.0f} ms  -> {out}"
+    )
 
 
 def cmd_events(a: argparse.Namespace) -> None:  # pragma: no cover - infinite interactive loop
@@ -126,6 +144,10 @@ def main() -> int:
     s.set_defaults(fn=cmd_raw)
     sub.add_parser("stop", help="stand still (balance)").set_defaults(fn=cmd_stop)
     sub.add_parser("state", help="what the body is doing").set_defaults(fn=cmd_state)
+    s = sub.add_parser("frame", help="save a camera frame")
+    s.add_argument("out", nargs="?", default="~/frame.jpg")
+    s.add_argument("--fresh", action="store_true", help="wait for a frame captured after now")
+    s.set_defaults(fn=cmd_frame)
     sub.add_parser("events", help="print what the hearing service hears").set_defaults(
         fn=cmd_events
     )
